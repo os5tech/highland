@@ -3,6 +3,7 @@ export const navigation = [
   { label: "Timesheet", href: "/timesheet" },
   { label: "PM Approval", href: "/#pm-approval" },
   { label: "Job Costing", href: "/#job-costing" },
+  { label: "Communication Center", href: "/communications", requiresPayroll: true },
   { label: "AI Agents", href: "/#ai-agents" },
   { label: "Admin Vault", href: "/admin-vault", requiresAdmin: true },
 ];

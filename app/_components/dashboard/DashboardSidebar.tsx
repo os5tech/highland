@@ -8,16 +8,26 @@ import { BrandLockup } from "./BrandLockup";
 type DashboardSidebarProps = {
   activeHref?: string;
   canAccessAdminVault?: boolean;
+  canManagePayroll?: boolean;
   mode?: "operations" | "time-submit" | "pm-review";
 };
 
-export function DashboardSidebar({ activeHref = "/#dashboard", canAccessAdminVault = false, mode = "operations" }: DashboardSidebarProps) {
+export function DashboardSidebar({
+  activeHref = "/#dashboard",
+  canAccessAdminVault = false,
+  canManagePayroll = false,
+  mode = "operations",
+}: DashboardSidebarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const searchParams = useSearchParams();
   const perspective = searchParams.get("perspective");
   const perspectiveQuery = perspective ? `?perspective=${encodeURIComponent(perspective)}` : "";
   const visibleNavigation = navigation.filter((item) => {
     if (item.requiresAdmin && !canAccessAdminVault) {
+      return false;
+    }
+
+    if (item.requiresPayroll && !canManagePayroll) {
       return false;
     }
 

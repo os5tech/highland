@@ -24,6 +24,7 @@ export function DashboardPage({ diagnostics, security }: DashboardPageProps) {
     <main className="app-shell">
       <DashboardSidebar
         canAccessAdminVault={security.permissions.canAccessAdminVault}
+        canManagePayroll={security.permissions.canManagePayroll}
         mode={isTimeSubmitter ? "time-submit" : isProjectManager ? "pm-review" : "operations"}
       />
 

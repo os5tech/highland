@@ -9,7 +9,14 @@ type ProfileMenuProps = {
     email: string;
     phone: string;
     preferences: string[];
+    roles: string[];
   };
+};
+
+const communicationPreferenceLinks: Record<string, string> = {
+  "Email notifications": "/communications?view=email",
+  "Teams-ready alerts": "/communications?view=teams",
+  "Payroll exception summaries": "/communications?view=exceptions",
 };
 
 type ProfileResponse = {
@@ -65,6 +72,9 @@ export function ProfileMenu({ profile }: ProfileMenuProps) {
   const [savedMobilePhone, setSavedMobilePhone] = useState(initialPhone);
   const [status, setStatus] = useState("");
   const hasMobilePhone = savedMobilePhone.trim().length > 0;
+  const canManageCommunications = profile.roles.some((role) =>
+    ["payroll_admin", "accounting", "cfo", "os5_admin"].includes(role),
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -188,7 +198,13 @@ export function ProfileMenu({ profile }: ProfileMenuProps) {
           <p>Preferences</p>
           <ul>
             {profile.preferences.map((preference) => (
-              <li key={preference}>{preference}</li>
+              <li key={preference}>
+                {canManageCommunications && communicationPreferenceLinks[preference] ? (
+                  <a href={communicationPreferenceLinks[preference]}>{preference}</a>
+                ) : (
+                  preference
+                )}
+              </li>
             ))}
           </ul>
         </div>

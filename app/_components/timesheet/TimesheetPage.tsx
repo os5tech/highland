@@ -2,30 +2,50 @@ import { DashboardHero } from "@/app/_components/dashboard/DashboardHero";
 import { DashboardSidebar } from "@/app/_components/dashboard/DashboardSidebar";
 import type { DashboardSecurityContext } from "@/src/server/controllers/dashboardController";
 import { getCurrentSemiMonthlyPayPeriod } from "@/src/server/runtime/pay-period";
+import { WeeklyTimeEntry, type WeekDay } from "./WeeklyTimeEntry";
 
 type TimesheetPageProps = {
   security: DashboardSecurityContext;
 };
 
-const weekRows = [
-  ["Mon", "Aug 10", "0.0"],
-  ["Tue", "Aug 11", "0.0"],
-  ["Wed", "Aug 12", "0.0"],
-  ["Thu", "Aug 13", "0.0"],
-  ["Fri", "Aug 14", "0.0"],
-  ["Sat", "Aug 15", "0.0"],
-  ["Sun", "Aug 16", "0.0"],
-];
+function currentWeekDays(timeZone: string): WeekDay[] {
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    month: "numeric",
+    timeZone,
+    year: "numeric",
+  }).formatToParts(new Date());
+  const year = Number(dateParts.find((part) => part.type === "year")?.value);
+  const month = Number(dateParts.find((part) => part.type === "month")?.value);
+  const day = Number(dateParts.find((part) => part.type === "day")?.value);
+  const today = new Date(Date.UTC(year, month - 1, day, 12));
+  const mondayOffset = (today.getUTCDay() + 6) % 7;
+  const monday = new Date(today);
+  monday.setUTCDate(today.getUTCDate() - mondayOffset);
+
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(monday);
+    date.setUTCDate(monday.getUTCDate() + index);
+
+    return {
+      dateLabel: new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "UTC" }).format(date),
+      dayLabel: new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(date),
+      isoDate: date.toISOString().slice(0, 10),
+    };
+  });
+}
 
 export function TimesheetPage({ security }: TimesheetPageProps) {
   const payPeriod = getCurrentSemiMonthlyPayPeriod();
   const isTimeSubmitter = security.permissions.showsTimeSubmitterDashboard;
+  const weekDays = currentWeekDays(payPeriod.timeZone);
 
   return (
     <main className="app-shell">
       <DashboardSidebar
         activeHref="/timesheet"
         canAccessAdminVault={security.permissions.canAccessAdminVault}
+        canManagePayroll={security.permissions.canManagePayroll}
         mode={isTimeSubmitter ? "time-submit" : "operations"}
       />
 
@@ -41,67 +61,7 @@ export function TimesheetPage({ security }: TimesheetPageProps) {
             <span>{payPeriod.periodLabel}</span>
           </div>
 
-          <div className="timesheet-layout">
-            <div className="timesheet-entry-card" aria-label="Enter time">
-              <div>
-                <h3>Add Time</h3>
-                <p>{payPeriod.rangeLabel}</p>
-              </div>
-
-              <form className="timesheet-form">
-                <label>
-                  Work date
-                  <input type="date" />
-                </label>
-                <label>
-                  Job bucket
-                  <select defaultValue="">
-                    <option value="" disabled>Select job or bucket</option>
-                    <option>Project labor</option>
-                    <option>General Conditions</option>
-                    <option>General Admin</option>
-                    <option>Business Development</option>
-                  </select>
-                </label>
-                <label>
-                  Cost code
-                  <select defaultValue="">
-                    <option value="" disabled>Select cost code</option>
-                    <option>Direct labor</option>
-                    <option>Equipment support</option>
-                    <option>Supervision</option>
-                  </select>
-                </label>
-                <label>
-                  Hours
-                  <input min="0" step="0.25" type="number" />
-                </label>
-                <label className="timesheet-notes-field">
-                  Notes
-                  <textarea placeholder="Optional detail for the PM or payroll team" rows={4} />
-                </label>
-                <button type="button">Save time entry</button>
-              </form>
-            </div>
-
-            <aside className="timesheet-summary-card" aria-label="Current week summary">
-              <div>
-                <p className="eyebrow">This Week</p>
-                <h3>0.0 hours</h3>
-                <span>No submitted time yet.</span>
-              </div>
-
-              <div className="timesheet-week-list">
-                {weekRows.map(([day, date, hours]) => (
-                  <div key={`${day}-${date}`}>
-                    <span>{day}</span>
-                    <b>{date}</b>
-                    <strong>{hours}</strong>
-                  </div>
-                ))}
-              </div>
-            </aside>
-          </div>
+          <WeeklyTimeEntry days={weekDays} />
         </section>
       </section>
     </main>
